@@ -1,0 +1,232 @@
+-- =============================================
+-- LIBRARY MANAGEMENT SYSTEM DATABASE
+-- =============================================
+
+-- Create the database
+CREATE DATABASE IF NOT EXISTS library_management_system;
+USE library_management_system;
+
+-- =============================================
+-- TABLE DEFINITIONS
+-- =============================================
+
+-- Table 1: Authors - Stores author information
+CREATE TABLE authors (
+    author_id INT AUTO_INCREMENT PRIMARY KEY,
+    first_name VARCHAR(50) NOT NULL,
+    last_name VARCHAR(50) NOT NULL,
+    nationality VARCHAR(50),
+    birth_year INT,
+    email VARCHAR(100) UNIQUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Table 2: Categories - Book categories/genres
+CREATE TABLE categories (
+    category_id INT AUTO_INCREMENT PRIMARY KEY,
+    category_name VARCHAR(100) NOT NULL UNIQUE,
+    description TEXT
+);
+
+-- Table 3: Books - Main books table
+CREATE TABLE books (
+    book_id INT AUTO_INCREMENT PRIMARY KEY,
+    title VARCHAR(255) NOT NULL,
+    isbn VARCHAR(20) UNIQUE NOT NULL,
+    publication_year INT,
+    publisher VARCHAR(100),
+    edition VARCHAR(20),
+    total_copies INT NOT NULL DEFAULT 1,
+    available_copies INT NOT NULL DEFAULT 1,
+    category_id INT,
+    language VARCHAR(30) DEFAULT 'English',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    
+    -- Foreign key constraint
+    FOREIGN KEY (category_id) REFERENCES categories(category_id) ON DELETE SET NULL
+);
+
+-- Table 4: Book-Authors Junction Table (Many-to-Many relationship)
+CREATE TABLE book_authors (
+    book_id INT,
+    author_id INT,
+    PRIMARY KEY (book_id, author_id),
+    FOREIGN KEY (book_id) REFERENCES books(book_id) ON DELETE CASCADE,
+    FOREIGN KEY (author_id) REFERENCES authors(author_id) ON DELETE CASCADE
+);
+
+-- Table 5: Members - Library members
+CREATE TABLE members (
+    member_id INT AUTO_INCREMENT PRIMARY KEY,
+    first_name VARCHAR(50) NOT NULL,
+    last_name VARCHAR(50) NOT NULL,
+    email VARCHAR(100) UNIQUE NOT NULL,
+    phone VARCHAR(20),
+    address TEXT,
+    membership_type ENUM('Student', 'Faculty', 'Staff', 'Public') DEFAULT 'Student',
+    membership_date DATE NOT NULL,
+    expiry_date DATE NOT NULL,
+    status ENUM('Active', 'Inactive', 'Suspended') DEFAULT 'Active',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Table 6: Borrow Records - Track book borrowings
+CREATE TABLE borrow_records (
+    borrow_id INT AUTO_INCREMENT PRIMARY KEY,
+    book_id INT NOT NULL,
+    member_id INT NOT NULL,
+    borrow_date DATE NOT NULL,
+    due_date DATE NOT NULL,
+    return_date DATE NULL,
+    fine_amount DECIMAL(10,2) DEFAULT 0.00,
+    status ENUM('Borrowed', 'Returned', 'Overdue') DEFAULT 'Borrowed',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    
+    -- Foreign key constraints
+    FOREIGN KEY (book_id) REFERENCES books(book_id) ON DELETE CASCADE,
+    FOREIGN KEY (member_id) REFERENCES members(member_id) ON DELETE CASCADE
+);
+
+-- Table 7: Fines - Track penalty payments
+CREATE TABLE fines (
+    fine_id INT AUTO_INCREMENT PRIMARY KEY,
+    member_id INT NOT NULL,
+    borrow_id INT NOT NULL,
+    amount DECIMAL(10,2) NOT NULL,
+    reason ENUM('Overdue', 'Damage', 'Lost') DEFAULT 'Overdue',
+    paid_date DATE NULL,
+    status ENUM('Pending', 'Paid') DEFAULT 'Pending',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    
+    -- Foreign key constraints
+    FOREIGN KEY (member_id) REFERENCES members(member_id) ON DELETE CASCADE,
+    FOREIGN KEY (borrow_id) REFERENCES borrow_records(borrow_id) ON DELETE CASCADE
+);
+
+-- =============================================
+-- SAMPLE DATA INSERTION
+-- =============================================
+
+-- Insert sample categories
+INSERT INTO categories (category_name, description) VALUES
+('Fiction', 'Novels and fictional stories'),
+('Science', 'Scientific books and research'),
+('Technology', 'Computer science and technology'),
+('History', 'Historical events and accounts'),
+('Biography', 'Personal life stories');
+
+-- Insert sample authors
+INSERT INTO authors (first_name, last_name, nationality, birth_year, email) VALUES
+('George', 'Orwell', 'British', 1903, 'gorwell@email.com'),
+('J.K.', 'Rowling', 'British', 1965, 'jkrowling@email.com'),
+('Isaac', 'Asimov', 'American', 1920, 'asimov@email.com'),
+('Stephen', 'Hawking', 'British', 1942, 'hawking@email.com'),
+('Yuval', 'Harari', 'Israeli', 1976, 'yharari@email.com');
+
+-- Insert sample books
+INSERT INTO books (title, isbn, publication_year, publisher, total_copies, available_copies, category_id) VALUES
+('1984', '978-0451524935', 1949, 'Secker & Warburg', 5, 5, 1),
+('Animal Farm', '978-0451526342', 1945, 'Secker & Warburg', 3, 3, 1),
+('Harry Potter and the Philosopher''s Stone', '978-0439708180', 1997, 'Bloomsbury', 8, 8, 1),
+('Foundation', '978-0553293357', 1951, 'Gnome Press', 4, 4, 2),
+('A Brief History of Time', '978-0553109535', 1988, 'Bantam Books', 6, 6, 2),
+('Sapiens', '978-0062316097', 2011, 'Harper', 7, 7, 3);
+
+-- Link books to authors (Many-to-Many relationship)
+INSERT INTO book_authors (book_id, author_id) VALUES
+(1, 1), -- 1984 by George Orwell
+(2, 1), -- Animal Farm by George Orwell
+(3, 2), -- Harry Potter by J.K. Rowling
+(4, 3), -- Foundation by Isaac Asimov
+(5, 4), -- A Brief History of Time by Stephen Hawking
+(6, 5); -- Sapiens by Yuval Harari
+
+-- Insert sample members
+INSERT INTO members (first_name, last_name, email, phone, membership_type, membership_date, expiry_date) VALUES
+('John', 'Smith', 'john.smith@email.com', '555-0101', 'Student', '2024-01-15', '2025-01-15'),
+('Maria', 'Garcia', 'maria.garcia@email.com', '555-0102', 'Faculty', '2024-02-20', '2025-02-20'),
+('David', 'Johnson', 'david.johnson@email.com', '555-0103', 'Public', '2024-03-10', '2025-03-10'),
+('Sarah', 'Williams', 'sarah.williams@email.com', '555-0104', 'Staff', '2024-01-08', '2025-01-08');
+
+-- =============================================
+-- VERIFICATION QUERIES
+-- =============================================
+
+-- Show all tables in the database
+SELECT 'DATABASE TABLES:' AS Info;
+SHOW TABLES;
+
+-- Display table structures
+SELECT 'AUTHORS TABLE SAMPLE:' AS Info;
+SELECT * FROM authors LIMIT 3;
+
+SELECT 'BOOKS TABLE SAMPLE:' AS Info;
+SELECT * FROM books LIMIT 3;
+
+SELECT 'CATEGORIES TABLE:' AS Info;
+SELECT * FROM categories;
+
+SELECT 'MEMBERS TABLE SAMPLE:' AS Info;
+SELECT * FROM members LIMIT 3;
+
+SELECT 'BOOK-AUTHORS RELATIONSHIP SAMPLE:' AS Info;
+SELECT b.title, a.first_name, a.last_name 
+FROM books b 
+JOIN book_authors ba ON b.book_id = ba.book_id 
+JOIN authors a ON ba.author_id = a.author_id 
+LIMIT 5;
+
+-- =============================================
+-- USEFUL VIEWS FOR REPORTING
+-- =============================================
+
+-- View: Available books with authors and categories
+CREATE VIEW available_books_view AS
+SELECT 
+    b.book_id,
+    b.title,
+    b.isbn,
+    b.available_copies,
+    c.category_name,
+    GROUP_CONCAT(CONCAT(a.first_name, ' ', a.last_name)) AS authors
+FROM books b
+LEFT JOIN categories c ON b.category_id = c.category_id
+LEFT JOIN book_authors ba ON b.book_id = ba.book_id
+LEFT JOIN authors a ON ba.author_id = a.author_id
+WHERE b.available_copies > 0
+GROUP BY b.book_id;
+
+-- View: Active members with their details
+CREATE VIEW active_members_view AS
+SELECT 
+    member_id,
+    CONCAT(first_name, ' ', last_name) AS full_name,
+    email,
+    phone,
+    membership_type,
+    membership_date,
+    expiry_date
+FROM members
+WHERE status = 'Active';
+
+-- =============================================
+-- TEST THE VIEWS
+-- =============================================
+
+SELECT 'AVAILABLE BOOKS VIEW:' AS Info;
+SELECT * FROM available_books_view LIMIT 5;
+
+SELECT 'ACTIVE MEMBERS VIEW:' AS Info;
+SELECT * FROM active_members_view LIMIT 5;
+
+-- =============================================
+-- DATABASE SUMMARY
+-- =============================================
+
+SELECT 'DATABASE SUMMARY:' AS Info;
+SELECT 
+    (SELECT COUNT(*) FROM authors) AS total_authors,
+    (SELECT COUNT(*) FROM books) AS total_books,
+    (SELECT COUNT(*) FROM categories) AS total_categories,
+    (SELECT COUNT(*) FROM members) AS total_members,
+    (SELECT COUNT(*) FROM borrow_records) AS total_borrow_records;
